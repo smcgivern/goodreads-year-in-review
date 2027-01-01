@@ -19,20 +19,23 @@ end
 file 'output/goodreads.csv' => ['output/goodreads.xml'] do
   goodreads_year = ENV.fetch('GOODREADS_YEAR', Time.now.year.pred)
 
-  CSV.open('output/goodreads.csv', 'wb') do |csv|
-    csv << ['Title', 'Author', 'Started', 'Finished', 'Word count']
-
-    begin
+  begin
+    rows =
       Oga
         .parse_xml(open('output/goodreads.xml'))
         .css('GoodreadsResponse reviews review')
         .map(&WordCount.method(:review_to_row))
         .select { |r| r.last&.start_with?("#{goodreads_year}-") }
         .map(&WordCount.method(:append_word_count))
-        .each { |r| csv << r }
-    ensure
-      WordCount.driver.close
-    end
+  rescue WordCount::Blocked
+    abort "Kobo is asking for a captcha. Counts so far are in #{WordCount::CACHE_FILE}; run this again later to continue."
+  ensure
+    WordCount.quit
+  end
+
+  CSV.open('output/goodreads.csv', 'wb') do |csv|
+    csv << ['Title', 'Author', 'Started', 'Finished', 'Word count']
+    rows.each { |r| csv << r }
   end
 end
 
