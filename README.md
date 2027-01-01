@@ -7,7 +7,6 @@ A command-line tool to produce a plot of a year's reading on Goodreads.
 ```shell
 git clone https://github.com/smcgivern/goodreads-year-in-review
 cd goodreads-year-in-review
-asdf install
 bundle
 ```
 
